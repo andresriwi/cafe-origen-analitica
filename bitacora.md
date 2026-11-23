@@ -187,3 +187,39 @@ El cálculo manual da **total vendido = 985000** y **11 ventas válidas**; por t
 - **Causa:** no hay ventas válidas para definir el promedio y la división `0 / 0` no tiene resultado numérico.
 - **Corrección:** `ticketPromedio` retorna `null` si no encuentra ventas válidas; el reporte comprueba explícitamente ese valor antes de formatear el importe. La misma protección se aplica al promedio del día sin ventas.
 - **Verificación final:** `node src/reporte.js` presentó los resúmenes general, por ciudad, por producto y de ambos días. Se comprobó que la salida no contiene `NaN` ni `undefined` y que cada ciudad normalizada aparece en un solo grupo. `node src/verificar.js` terminó correctamente con todos los pares en `OK`; `git diff --check` no reportó problemas.
+
+## 2026-11-23
+## Minireto 5: generar datos y contar operaciones
+
+### Predicción antes de medir
+
+Antes de ejecutar las funciones con historiales grandes, predigo que al multiplicar `n` por 10:
+
+| Función | Predicción del crecimiento de operaciones | Justificación inicial |
+|---|---:|---|
+| `totalVendido` | Aproximadamente ×10 | Recorre todas las ventas una vez y valida cada elemento. |
+| `ventaMayor` | Aproximadamente ×10 | Recorre todas las ventas una vez y compara cada subtotal con el máximo actual. |
+| `totalPorCiudad` | Aproximadamente ×10 | Recorre las ventas una vez y acumula cada subtotal en un grupo; la lista de ciudades generada tiene un máximo fijo de cinco. |
+| `primeraVenta` | ×1 (sin crecimiento) | Comprueba si hay elementos y, si los hay, consulta el primero. |
+
+### Implementación y medición
+
+- `src/generador.js`: se agregó `generarVentas(n)`, que genera ventas con los campos del Día 1, identificadores consecutivos, fechas de septiembre de 2026, productos y precios fijos, cinco ciudades, entre `1` y `floor(n / 3)` clientes distintos (con un mínimo de uno cuando `n` es pequeño) y cantidades entre `1` y `5`. Se rechazan tamaños que no sean enteros no negativos.
+- `src/analitica.js`: `totalVendido`, `ventaMayor` y `totalPorCiudad` aceptan un contador opcional `{ operaciones: 0 }`. Cada versión incrementa el contador por elemento visitado y por cada condición/comparación evaluada. Se agregó `primeraVenta`, que devuelve la primera venta o `null` para el arreglo vacío y cuenta su comprobación de longitud y el acceso al primer elemento.
+- `src/medir.js`: ejecuta las cuatro funciones para `n = 100`, `1.000`, `10.000` y `100.000`, y muestra los conteos con `console.table`.
+
+### Resultados observados y clasificación
+
+| `n` | `totalVendido` | `ventaMayor` | `totalPorCiudad` | `primeraVenta` |
+|---:|---:|---:|---:|---:|
+| 100 | 500 | 699 | 805 | 2 |
+| 1.000 | 5.000 | 6.999 | 8.005 | 2 |
+| 10.000 | 50.000 | 69.999 | 80.005 | 2 |
+| 100.000 | 500.000 | 699.999 | 800.005 | 2 |
+
+- **`totalVendido`: O(n).** El ciclo visita cada venta y ejecuta la validación; al multiplicar `n` por diez, las operaciones también se multiplican exactamente por diez (por ejemplo, `5.000` a `50.000`).
+- **`ventaMayor`: O(n).** Recorre el arreglo completo, valida cada venta y compara su subtotal con el máximo. Los conteos crecen aproximadamente diez veces por cada aumento de diez veces en `n` (`699` a `6.999`, luego `69.999` y `699.999`).
+- **`totalPorCiudad`: O(n).** Recorre cada venta y luego cada grupo de ciudad. En el generador hay como máximo cinco ciudades, así que el recorrido adicional queda acotado; incluso si se consideran hasta `n` ciudades distintas, el trabajo sigue siendo lineal. Los conteos observados (`805`, `8.005`, `80.005`, `800.005`) confirman ese crecimiento.
+- **`primeraVenta`: O(1).** Solo comprueba la longitud y accede al primer elemento; el contador se mantiene en `2` para todos los tamaños.
+
+Las mediciones coinciden con la predicción: ninguna de estas cuatro funciones tiene dos ciclos anidados que recorran el historial, por lo que ninguna se clasifica como O(n²). Las cifras representan el modelo de operaciones instrumentado (visitas y condiciones/comparaciones), no tiempo de reloj.

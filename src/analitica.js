@@ -2,11 +2,47 @@ function valorVenta(venta) {
   return venta.cantidad * venta.precio;
 }
 
-function esVentaValida(venta) {
-  return Number.isFinite(venta?.cantidad)
-    && venta.cantidad > 0
-    && Number.isFinite(venta.precio)
-    && venta.precio >= 0;
+function crearContador(contador) {
+  if (contador === undefined) {
+    return () => {};
+  }
+
+  if (
+    contador === null
+    || typeof contador !== "object"
+    || !Number.isSafeInteger(contador.operaciones)
+    || contador.operaciones < 0
+  ) {
+    throw new TypeError("El contador debe tener la forma { operaciones: 0 }.");
+  }
+
+  return () => {
+    contador.operaciones += 1;
+  };
+}
+
+function esVentaValida(venta, callbackContar) {
+  const contarOperacion = typeof callbackContar === "function"
+    ? callbackContar
+    : () => {};
+
+  contarOperacion();
+  if (!Number.isFinite(venta?.cantidad)) {
+    return false;
+  }
+
+  contarOperacion();
+  if (!(venta.cantidad > 0)) {
+    return false;
+  }
+
+  contarOperacion();
+  if (!Number.isFinite(venta.precio)) {
+    return false;
+  }
+
+  contarOperacion();
+  return venta.precio >= 0;
 }
 
 function normalizarCiudad(ciudad) {
@@ -15,11 +51,13 @@ function normalizarCiudad(ciudad) {
     : "";
 }
 
-function totalVendido(ventas) {
+function totalVendido(ventas, contador) {
+  const contarOperacion = crearContador(contador);
   let total = 0;
 
   for (const venta of ventas) {
-    if (esVentaValida(venta)) {
+    contarOperacion();
+    if (esVentaValida(venta, contarOperacion)) {
       total += valorVenta(venta);
     }
   }
@@ -53,17 +91,26 @@ function unidadesVendidasM(ventas) {
     .reduce((total, cantidad) => total + cantidad, 0);
 }
 
-function ventaMayor(ventas) {
+function ventaMayor(ventas, contador) {
+  const contarOperacion = crearContador(contador);
   let registroMayor = null;
   let valorMayor = null;
 
   for (const venta of ventas) {
-    if (!esVentaValida(venta)) {
+    contarOperacion();
+    if (!esVentaValida(venta, contarOperacion)) {
       continue;
     }
 
     const valor = valorVenta(venta);
-    if (valorMayor === null || valor > valorMayor) {
+    contarOperacion();
+    let esMayor = valorMayor === null;
+    if (!esMayor) {
+      contarOperacion();
+      esMayor = valor > valorMayor;
+    }
+
+    if (esMayor) {
       valorMayor = valor;
       registroMayor = venta;
     }
@@ -126,20 +173,29 @@ function ventasPorCiudadM(ventas, ciudad) {
     .reduce((total, subtotal) => total + subtotal, 0);
 }
 
-function totalPorCiudad(ventas) {
+function totalPorCiudad(ventas, contador) {
+  const contarOperacion = crearContador(contador);
   const totales = Object.create(null);
   const nombresCiudad = Object.create(null);
 
   for (const venta of ventas) {
-    if (!esVentaValida(venta) || typeof venta.ciudad !== "string") {
+    contarOperacion();
+    if (!esVentaValida(venta, contarOperacion)) {
+      continue;
+    }
+
+    contarOperacion();
+    if (typeof venta.ciudad !== "string") {
       continue;
     }
 
     const ciudadNormalizada = normalizarCiudad(venta.ciudad);
+    contarOperacion();
     if (!ciudadNormalizada) {
       continue;
     }
 
+    contarOperacion();
     if (!Object.hasOwn(totales, ciudadNormalizada)) {
       totales[ciudadNormalizada] = 0;
       nombresCiudad[ciudadNormalizada] = venta.ciudad.trim().replace(/\s+/g, " ");
@@ -149,8 +205,22 @@ function totalPorCiudad(ventas) {
   }
 
   return Object.fromEntries(
-    Object.entries(totales).map(([ciudad, total]) => [nombresCiudad[ciudad], total]),
+    Object.entries(totales).map(([ciudad, total]) => {
+      contarOperacion();
+      return [nombresCiudad[ciudad], total];
+    }),
   );
+}
+
+function primeraVenta(ventas, contador) {
+  const contarOperacion = crearContador(contador);
+  contarOperacion();
+  if (ventas.length === 0) {
+    return null;
+  }
+
+  contarOperacion();
+  return ventas[0];
 }
 
 function agruparPorProducto(ventas, valorDeVenta) {
@@ -208,6 +278,7 @@ module.exports = {
   unidadesVendidas,
   unidadesVendidasM,
   ventaMayor,
+  primeraVenta,
   ticketPromedio,
   ventasPorCiudad,
   ventasPorCiudadM,

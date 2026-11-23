@@ -10,9 +10,10 @@ Desde la raíz del proyecto, con Node.js instalado:
 node src/explorar.js
 node src/verificar.js
 node src/reporte.js
+node src/medir.js
 ```
 
-No se requieren dependencias externas.
+`src/generador.js` permite crear historiales de ventas de cualquier tamaño; `src/medir.js` compara el conteo de operaciones de varios indicadores con tamaños de entrada crecientes. No se requieren dependencias externas.
 
 ## Preguntas que responde
 
