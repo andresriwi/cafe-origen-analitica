@@ -189,7 +189,8 @@ El cálculo manual da **total vendido = 985000** y **11 ventas válidas**; por t
 - **Verificación final:** `node src/reporte.js` presentó los resúmenes general, por ciudad, por producto y de ambos días. Se comprobó que la salida no contiene `NaN` ni `undefined` y que cada ciudad normalizada aparece en un solo grupo. `node src/verificar.js` terminó correctamente con todos los pares en `OK`; `git diff --check` no reportó problemas.
 
 ## 2026-11-23
-## Minireto 5: generar datos y contar operaciones
+## Día 2
+## Minireto 1: generar datos y contar operaciones
 
 ### Predicción antes de medir
 

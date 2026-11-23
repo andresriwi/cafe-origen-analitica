@@ -18,12 +18,13 @@ function generarVentas(n) {
   }
 
   const cantidadClientes = Math.max(1, Math.floor(n / 3));
+  const ventas = [];
 
-  return Array.from({ length: n }, (_, indice) => {
+  for (let indice = 0; indice < n; indice += 1) {
     const producto = PRODUCTOS[enteroAleatorio(0, PRODUCTOS.length - 1)];
     const dia = String(enteroAleatorio(1, 30)).padStart(2, "0");
 
-    return {
+    ventas.push({
       id: indice + 1,
       fecha: `2026-09-${dia}`,
       cliente: `C${String(enteroAleatorio(1, cantidadClientes)).padStart(2, "0")}`,
@@ -31,8 +32,10 @@ function generarVentas(n) {
       ciudad: CIUDADES[enteroAleatorio(0, CIUDADES.length - 1)],
       cantidad: enteroAleatorio(1, 5),
       precio: producto.precio,
-    };
-  });
+    });
+  }
+
+  return ventas;
 }
 
 module.exports = { generarVentas };
