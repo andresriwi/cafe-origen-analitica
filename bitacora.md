@@ -190,7 +190,7 @@ El cálculo manual da **total vendido = 985000** y **11 ventas válidas**; por t
 
 ## 2026-11-23
 ## Día 2
-## Minireto 1: generar datos y contar operaciones
+## Minireto 5: generar datos y contar operaciones
 
 ### Predicción antes de medir
 
@@ -224,3 +224,70 @@ Antes de ejecutar las funciones con historiales grandes, predigo que al multipli
 - **`primeraVenta`: O(1).** Solo comprueba la longitud y accede al primer elemento; el contador se mantiene en `2` para todos los tamaños.
 
 Las mediciones coinciden con la predicción: ninguna de estas cuatro funciones tiene dos ciclos anidados que recorran el historial, por lo que ninguna se clasifica como O(n²). Las cifras representan el modelo de operaciones instrumentado (visitas y condiciones/comparaciones), no tiempo de reloj.
+
+## Minireto 6: el reporte que se volvió lento
+
+### Verificación con las ventas iniciales
+
+Se agregó `clientesRecurrentes(ventas)` a `src/analitica.js`, conservando el algoritmo de ciclos anidados propuesto. Al ejecutarlo con las 12 ventas de `src/datos.js`, devuelve `["C01", "C02", "C03"]`, como se esperaba.
+
+### Traza manual para cinco ventas
+
+Para ilustrar las comparaciones, se toma este arreglo pequeño:
+
+| Índice | Cliente |
+|---:|---|
+| 0 | A |
+| 1 | B |
+| 2 | A |
+| 3 | C |
+| 4 | B |
+
+El ciclo interior compara cada par de índices `i < j` exactamente una vez:
+
+| `i` | Pares comparados |
+|---:|---|
+| 0 | (0,1), (0,2), (0,3), (0,4) |
+| 1 | (1,2), (1,3), (1,4) |
+| 2 | (2,3), (2,4) |
+| 3 | (3,4) |
+
+Son **10 comparaciones entre pares de clientes** (`A` con `A` y `B` con `B` son coincidencias). Además, cuando encuentra A repetido, `includes` se ejecuta con el arreglo vacío y no compara elementos; cuando encuentra B repetido, `includes` comprueba el único elemento guardado (A), haciendo **1 comparación adicional**. Total para esta traza: **11 comparaciones de igualdad** si se cuentan también las búsquedas de `includes`.
+
+Para `n` ventas, la comparación de todos los pares realiza exactamente:
+
+```text
+(n - 1) + (n - 2) + ... + 1 = n(n - 1) / 2
+```
+
+Por lo tanto, solo el ciclo anidado es O(n²).
+
+### Medición de tiempo
+
+`src/medir.js` mide con `console.time` y `console.timeEnd` el algoritmo para `n = 1.000`, `2.000`, `4.000`, `8.000` y `16.000`, usando historiales del generador.
+
+| n | Tiempo medido |
+|---:|---:|
+| 1.000 | 7,682 ms |
+| 2.000 | 42,484 ms |
+| 4.000 | 87,429 ms |
+| 8.000 | 248,491 ms |
+| 16.000 | 962,228 ms |
+
+Al duplicar `n`, los tiempos de estas corridas crecieron aproximadamente ×5,53, ×2,06, ×2,84 y ×3,87, respectivamente. Con tamaños mayores la tendencia se acerca a ×4, como predice O(n²), aunque el costo fijo, el JIT de JavaScript y la variación de la distribución aleatoria afectan las mediciones pequeñas.
+
+### Costo oculto de `includes` y proyección
+
+`recurrentes.includes(cliente)` recorre linealmente el arreglo de resultados en el peor caso. Si hay `r` clientes recurrentes, una llamada puede costar O(r). En el peor caso general hay O(n²) pares y cada coincidencia puede provocar una búsqueda de hasta O(n), por lo que esta implementación puede llegar a **O(n³)**; el ciclo anidado por sí solo es O(n²). Con la distribución aleatoria del generador, el coste medido puede diferir de ese peor caso.
+
+Usando el último dato de 16.000 ventas y el modelo cuadrático, la estimación previa para 100.000 fue `0,962228 s × (100.000 / 16.000)² ≈ 37,6 s`, menor a dos minutos, así que se ejecutó:
+
+| n | Tiempo medido |
+|---:|---:|
+| 100.000 | 52,369 s |
+
+Con el valor medido a 100.000 y el mismo modelo cuadrático, la proyección para 1.000.000 es `52,369 s × 10² ≈ 5.236,9 s`, es decir, **aproximadamente 1 h 27 min**. Es una proyección para la distribución aleatoria del generador, no una garantía: con entradas adversas, el costo de `includes` puede acercar el tiempo al peor caso cúbico, y no se ejecutó el tamaño de un millón.
+
+### Conclusión para la gerente
+
+El reporte compara cada venta con muchas otras; al crecer el historial, la cantidad de comparaciones aumenta mucho más rápido que la cantidad de ventas. Por eso, algo que parece instantáneo con pocos datos puede tardar varios minutos cuando se analiza un año completo.
