@@ -4,9 +4,12 @@ const {
   totalVendidoM,
   unidadesVendidas,
   unidadesVendidasM,
+  totalCiudadCadena,
+  totalCiudadUnaPasada,
   ventasPorCiudad,
   ventasPorCiudadM,
 } = require("./analitica");
+const { generarVentas } = require("./generador");
 
 let todasCoinciden = true;
 
@@ -45,6 +48,15 @@ for (const [nombreEntrada, datos] of entradas) {
     );
   }
 }
+
+const ventasGeneradas = generarVentas(10_000);
+console.log("\nComparación de totalCiudad con 10.000 ventas generadas:");
+verificarPar(
+  "totalCiudadCadena vs totalCiudadUnaPasada",
+  (registros) => totalCiudadCadena(registros, "  bOgOtÁ "),
+  (registros) => totalCiudadUnaPasada(registros, "  bOgOtÁ "),
+  ventasGeneradas,
+);
 
 if (!todasCoinciden) {
   process.exitCode = 1;

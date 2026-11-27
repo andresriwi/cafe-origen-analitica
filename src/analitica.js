@@ -173,6 +173,40 @@ function ventasPorCiudadM(ventas, ciudad) {
     .reduce((total, subtotal) => total + subtotal, 0);
 }
 
+function totalCiudadCadena(ventas, ciudad) {
+  const ciudadBuscada = normalizarCiudad(ciudad);
+  if (!ciudadBuscada) {
+    return 0;
+  }
+
+  return ventas
+    .map((venta) => ({ venta, ciudad: normalizarCiudad(venta?.ciudad) }))
+    .filter(({ venta, ciudad: ciudadNormalizada }) => (
+      ciudadNormalizada === ciudadBuscada && esVentaValida(venta)
+    ))
+    .map(({ venta }) => valorVenta(venta))
+    .reduce((total, subtotal) => total + subtotal, 0);
+}
+
+function totalCiudadUnaPasada(ventas, ciudad) {
+  const ciudadBuscada = normalizarCiudad(ciudad);
+  if (!ciudadBuscada) {
+    return 0;
+  }
+
+  let total = 0;
+  for (const venta of ventas) {
+    if (
+      esVentaValida(venta)
+      && normalizarCiudad(venta.ciudad) === ciudadBuscada
+    ) {
+      total += valorVenta(venta);
+    }
+  }
+
+  return total;
+}
+
 function totalPorCiudad(ventas, contador) {
   const contarOperacion = crearContador(contador);
   const totales = Object.create(null);
@@ -300,6 +334,8 @@ module.exports = {
   ticketPromedio,
   ventasPorCiudad,
   ventasPorCiudadM,
+  totalCiudadCadena,
+  totalCiudadUnaPasada,
   totalPorCiudad,
   unidadesPorProducto,
   topProductosPorValor,

@@ -291,3 +291,34 @@ Con el valor medido a 100.000 y el mismo modelo cuadrático, la proyección para
 ### Conclusión para la gerente
 
 El reporte compara cada venta con muchas otras; al crecer el historial, la cantidad de comparaciones aumenta mucho más rápido que la cantidad de ventas. Por eso, algo que parece instantáneo con pocos datos puede tardar varios minutos cuando se analiza un año completo.
+
+## Minireto 7: complejidad espacial y recorrido por ciudad
+
+### Comparación de las dos versiones
+
+- `totalCiudadCadena(ventas, ciudad)` normaliza la ciudad de cada registro con `map`, conserva solo ventas válidas de la ciudad con `filter`, calcula cada subtotal con otro `map` y los suma con `reduce`.
+- `totalCiudadUnaPasada(ventas, ciudad)` normaliza y valida cada venta, y acumula el subtotal en una sola pasada, sin construir arreglos intermedios.
+- `src/verificar.js` genera 10.000 ventas y compara ambas funciones para `"  bOgOtÁ "`; ambas producen el mismo total. La prueba también verifica implícitamente la normalización de espacios y mayúsculas.
+
+Para `n` ventas y `m` ventas coincidentes, la cadena realiza cuatro recorridos: el primer `map` y `filter` examinan `n` registros; el segundo `map` y el `reduce` examinan `m`. Crea tres arreglos intermedios, de tamaños `n`, hasta `n` y hasta `n`. Por tanto, su tiempo es O(n + m) = **O(n)** y su espacio auxiliar es **O(n)**. La versión de una pasada visita cada venta una vez: tiempo **O(n)** y espacio auxiliar **O(1)**, aparte de almacenamiento para el resultado numérico. Se conserva la versión encadenada como ejemplo para comparar legibilidad y memoria; para el motor se elige `totalCiudadUnaPasada`, porque procesa historiales grandes en un servidor con memoria limitada, manteniendo el estilo legible del método de ciudad existente.
+
+Aunque la cadena recorre el arreglo cuatro veces, su tiempo no es O(4n): en Big O se omiten los factores constantes, así que **O(4n) = O(n)**. La diferencia relevante aquí es el número de pasadas y la memoria temporal, no el orden asintótico temporal.
+
+### Complejidad espacial de las funciones del motor
+
+Se analiza el espacio máximo ocupado respecto de `n`, sin contar el arreglo de entrada. Para agrupaciones, `q` es el número de ciudades distintas y `p` el número de productos distintos (`q, p ≤ n`). Se asume que el tamaño de las cadenas de campos es acotado al crecer el número de ventas.
+
+| Función o grupo | Espacio auxiliar | Justificación |
+|---|---:|---|
+| `valorVenta`, `esVentaValida`, `normalizarCiudad`, `primeraVenta` | O(1) | Trabajan con una venta o unos pocos valores; no conservan colecciones proporcionales a `n`. |
+| `totalVendido`, `unidadesVendidas`, `ventaMayor`, `ticketPromedio`, `ventasPorCiudad`, `totalCiudadUnaPasada` | O(1) | Un acumulador y un número fijo de variables durante el recorrido. |
+| `totalVendidoM`, `unidadesVendidasM`, `ventasPorCiudadM`, `totalCiudadCadena`, `ventasDelDia` | O(n) | `filter`/`map`/`reduce` o `filter` producen uno o más arreglos cuyo tamaño puede crecer con las ventas. |
+| `totalPorCiudad` | O(q), peor caso O(n) | Guarda totales y nombres por ciudad distinta y crea las entradas del objeto de salida. |
+| `agruparPorProducto`, `unidadesPorProducto` | O(p), peor caso O(n) | Mantienen una entrada por producto distinto; `unidadesPorProducto` también crea el objeto de salida. |
+| `clientesRecurrentes` | O(n) | El arreglo de clientes recurrentes puede crecer hasta el número de ventas. |
+| `topProductosPorValor` | O(p), peor caso O(n) | Crea entradas, objetos mapeados y arreglos para ordenar productos distintos; `slice` crea además la lista final de hasta el límite solicitado. |
+| `crearContador` | O(1) | Construye un cierre y maneja un solo contador. |
+| `enteroAleatorio` | O(1) | Calcula un valor y no crea colecciones. |
+| `generarVentas` | O(n) | Construye y devuelve el arreglo con las `n` ventas. |
+
+Las funciones de agrupación no son O(1) espacial solo porque recorran el arreglo una vez: sus diccionarios guardan resultados para cada clave distinta. Asimismo, `topProductosPorValor` necesita memoria proporcional al número de productos distintos para construir y ordenar el ranking. Las cadenas temporales usadas al normalizar ciudades dependen de la longitud del nombre; bajo la suposición usual de campos de longitud acotada, no cambian la clasificación espacial respecto de `n`
