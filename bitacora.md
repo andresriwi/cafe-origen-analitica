@@ -321,4 +321,9 @@ Se analiza el espacio máximo ocupado respecto de `n`, sin contar el arreglo de 
 | `enteroAleatorio` | O(1) | Calcula un valor y no crea colecciones. |
 | `generarVentas` | O(n) | Construye y devuelve el arreglo con las `n` ventas. |
 
-Las funciones de agrupación no son O(1) espacial solo porque recorran el arreglo una vez: sus diccionarios guardan resultados para cada clave distinta. Asimismo, `topProductosPorValor` necesita memoria proporcional al número de productos distintos para construir y ordenar el ranking. Las cadenas temporales usadas al normalizar ciudades dependen de la longitud del nombre; bajo la suposición usual de campos de longitud acotada, no cambian la clasificación espacial respecto de `n`
+Las funciones de agrupación no son O(1) espacial solo porque recorran el arreglo una vez: sus diccionarios guardan resultados para cada clave distinta. Asimismo, `topProductosPorValor` necesita memoria proporcional al número de productos distintos para construir y ordenar el ranking. Las cadenas temporales usadas al normalizar ciudades dependen de la longitud del nombre; bajo la suposición usual de campos de longitud acotada, no cambian la clasificación espacial respecto de `n`.
+
+### Revisión del informe y respuesta
+
+- **Observación del compañero revisor:** la primera versión de `RENDIMIENTO.md` afirmaba una mediana con calentamiento para 10.000 ventas, pero `src/medir.js` no reproducía esa cifra de `clientesRecurrentes` ni medía de esa forma el resto de las funciones.
+- **Respuesta/corrección:** acepté la observación. Agregué `src/medirRendimiento.js`, que genera un conjunto de 10.000 ventas, calienta cada función, mide tres ejecuciones con `performance.now()` y reporta la mediana. Volví a ejecutar el benchmark; la mediana de `clientesRecurrentes` fue `362,391 ms`. Actualicé la tabla, las proyecciones de 1.000.000 y los riesgos en `RENDIMIENTO.md` usando esos resultados, y añadí el comando para repetir la medición. La cifra anterior fue reemplazada.

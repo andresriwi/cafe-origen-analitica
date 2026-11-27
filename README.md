@@ -11,9 +11,12 @@ node src/explorar.js
 node src/verificar.js
 node src/reporte.js
 node src/medir.js
+node src/medirRendimiento.js
 ```
 
 `src/generador.js` permite crear historiales de ventas de cualquier tamaño; `src/medir.js` compara el conteo de operaciones de varios indicadores con tamaños de entrada crecientes. No se requieren dependencias externas.
+
+El informe técnico de complejidad temporal y espacial, mediciones y proyecciones está en [`RENDIMIENTO.md`](./RENDIMIENTO.md).
 
 ## Preguntas que responde
 
