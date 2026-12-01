@@ -274,6 +274,254 @@ function clientesRecurrentes(ventas) {
   return recurrentes;
 }
 
+function clientesRecurrentesSet(ventas) {
+  const vistos = new Set();
+  const recurrentes = new Set();
+
+  for (const venta of ventas) {
+    if (typeof venta?.cliente !== "string" || venta.cliente.trim() === "") {
+      continue;
+    }
+
+    const cliente = venta.cliente;
+    if (vistos.has(cliente)) {
+      recurrentes.add(cliente);
+    } else {
+      vistos.add(cliente);
+    }
+  }
+
+  return [...recurrentes];
+}
+
+function comprasPorCliente(ventas) {
+  const compras = new Map();
+
+  for (const venta of ventas) {
+    if (typeof venta?.cliente !== "string" || venta.cliente.trim() === "") {
+      continue;
+    }
+
+    const cliente = venta.cliente;
+    compras.set(cliente, (compras.get(cliente) ?? 0) + 1);
+  }
+
+  return compras;
+}
+
+function clientesRecurrentesMap(ventas) {
+  const compras = comprasPorCliente(ventas);
+  const recurrentes = [];
+
+  for (const [cliente, cantidad] of compras) {
+    if (cantidad > 1) {
+      recurrentes.push(cliente);
+    }
+  }
+
+  return recurrentes;
+}
+
+function comboRegaloFuerzaBruta(catalogo, valor) {
+  for (let i = 0; i < catalogo.length; i += 1) {
+    for (let j = i + 1; j < catalogo.length; j += 1) {
+      if (
+        catalogo[i]?.precio + catalogo[j]?.precio === valor
+      ) {
+        return [catalogo[i], catalogo[j]];
+      }
+    }
+  }
+
+  return null;
+}
+
+function comboRegalo(catalogo, valor) {
+  const preciosVistos = new Map();
+
+  for (const articulo of catalogo) {
+    if (!Number.isFinite(articulo?.precio)) {
+      continue;
+    }
+
+    const complemento = valor - articulo.precio;
+    const articuloComplemento = preciosVistos.get(complemento);
+
+    if (
+      articuloComplemento
+      && articuloComplemento !== articulo
+    ) {
+      return [articuloComplemento, articulo];
+    }
+
+    if (!preciosVistos.has(articulo.precio)) {
+      preciosVistos.set(articulo.precio, articulo);
+    }
+  }
+
+  return null;
+}
+
+function productoEstrellaPorCiudad(ventas) {
+  const frecuenciasPorCiudad = new Map();
+
+  for (const venta of ventas) {
+    if (
+      typeof venta?.ciudad !== "string"
+      || venta.ciudad.trim() === ""
+      || typeof venta?.producto !== "string"
+      || venta.producto.trim() === ""
+    ) {
+      continue;
+    }
+
+    const ciudad = normalizarCiudad(venta.ciudad);
+    if (!frecuenciasPorCiudad.has(ciudad)) {
+      frecuenciasPorCiudad.set(ciudad, new Map());
+    }
+
+    const frecuencias = frecuenciasPorCiudad.get(ciudad);
+    frecuencias.set(venta.producto, (frecuencias.get(venta.producto) ?? 0) + 1);
+  }
+
+  const resultado = Object.create(null);
+  for (const [ciudad, frecuencias] of frecuenciasPorCiudad) {
+    let productoEstrella = null;
+    let frecuenciaEstrella = 0;
+
+    for (const [producto, frecuencia] of frecuencias) {
+      if (frecuencia > frecuenciaEstrella) {
+        productoEstrella = producto;
+        frecuenciaEstrella = frecuencia;
+      }
+    }
+
+    resultado[ciudad] = productoEstrella;
+  }
+
+  return resultado;
+}
+
+function mejorSemanaBruta(dias, k) {
+  if (!Number.isInteger(k) || k <= 0) {
+    throw new RangeError("k debe ser un entero positivo.");
+  }
+
+  if (k > dias.length) {
+    return null;
+  }
+
+  let mejorTotal = -Infinity;
+  let mejorInicio = -1;
+
+  for (let inicio = 0; inicio <= dias.length - k; inicio += 1) {
+    let total = 0;
+    for (let indice = inicio; indice < inicio + k; indice += 1) {
+      total += dias[indice];
+    }
+
+    if (total > mejorTotal) {
+      mejorTotal = total;
+      mejorInicio = inicio;
+    }
+  }
+
+  return { total: mejorTotal, inicio: mejorInicio };
+}
+
+function mejorSemana(dias, k) {
+  if (!Number.isInteger(k) || k <= 0) {
+    throw new RangeError("k debe ser un entero positivo.");
+  }
+
+  if (k > dias.length) {
+    return null;
+  }
+
+  let total = 0;
+  for (let indice = 0; indice < k; indice += 1) {
+    total += dias[indice];
+  }
+
+  let mejorTotal = total;
+  let mejorInicio = 0;
+
+  for (let inicio = 1; inicio <= dias.length - k; inicio += 1) {
+    total += dias[inicio + k - 1] - dias[inicio - 1];
+    if (total > mejorTotal) {
+      mejorTotal = total;
+      mejorInicio = inicio;
+    }
+  }
+
+  return { total: mejorTotal, inicio: mejorInicio };
+}
+
+function parMasCercano(precios, presupuesto) {
+  if (!Number.isFinite(presupuesto) || presupuesto < 0) {
+    return null;
+  }
+
+  const ordenados = [...precios]
+    .filter((articulo) => Number.isFinite(articulo?.precio))
+    .sort((a, b) => a.precio - b.precio);
+
+  let izquierda = 0;
+  let derecha = ordenados.length - 1;
+  let mejorIzquierda = -1;
+  let mejorDerecha = -1;
+  let mejorSuma = -1;
+
+  while (izquierda < derecha) {
+    const suma = ordenados[izquierda].precio + ordenados[derecha].precio;
+
+    if (suma <= presupuesto) {
+      if (suma > mejorSuma) {
+        mejorSuma = suma;
+        mejorIzquierda = izquierda;
+        mejorDerecha = derecha;
+      }
+      izquierda += 1;
+    } else {
+      derecha -= 1;
+    }
+  }
+
+  if (mejorIzquierda === -1) {
+    return null;
+  }
+
+  return {
+    productos: [ordenados[mejorIzquierda], ordenados[mejorDerecha]],
+    suma: mejorSuma,
+  };
+}
+
+function primerClienteUnico(ventas) {
+  const compras = new Map();
+
+  for (const venta of ventas) {
+    if (typeof venta?.cliente !== "string" || venta.cliente.trim() === "") {
+      continue;
+    }
+
+    const cliente = venta.cliente;
+    compras.set(cliente, (compras.get(cliente) ?? 0) + 1);
+  }
+
+  for (const venta of ventas) {
+    if (
+      typeof venta?.cliente === "string"
+      && venta.cliente.trim() !== ""
+      && compras.get(venta.cliente) === 1
+    ) {
+      return venta.cliente;
+    }
+  }
+
+  return null;
+}
+
 function agruparPorProducto(ventas, valorDeVenta) {
   const totales = Object.create(null);
 
@@ -331,6 +579,9 @@ module.exports = {
   ventaMayor,
   primeraVenta,
   clientesRecurrentes,
+  clientesRecurrentesSet,
+  comprasPorCliente,
+  clientesRecurrentesMap,
   ticketPromedio,
   ventasPorCiudad,
   ventasPorCiudadM,
@@ -340,4 +591,13 @@ module.exports = {
   unidadesPorProducto,
   topProductosPorValor,
   ventasDelDia,
+  comboRegaloFuerzaBruta,
+  comboRegaloBruto: comboRegaloFuerzaBruta,
+  comboRegalo,
+  comboRegaloOptimizado: comboRegalo,
+  productoEstrellaPorCiudad,
+  primerClienteUnico,
+  mejorSemanaBruta,
+  mejorSemana,
+  parMasCercano,
 };

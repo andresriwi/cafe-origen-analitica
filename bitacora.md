@@ -1,6 +1,5 @@
 # Bitácora de trabajo
 
-## 2026-11-17
 ## Minireto 1: Primer tueste: el repositorio y los datos
 - Se creó esta bitácora para registrar cada cambio del proyecto.
 - Se revisó la estructura inicial del repositorio y se confirmó que el proyecto está en un estado base con archivos principales en `src/`.
@@ -131,7 +130,6 @@ Se recorrieron las ventas en orden. Para cada cantidad mayor que cero se calcul�
 
 El cálculo manual da **total vendido = 985000** y **11 ventas válidas**; por tanto, `ticketPromedio = 985000 / 11 = 89545.4545…` (aprox. `89545.45`). La ejecución del programa devolvió `totalVendido(ventas) = 985000` y `ticketPromedio(ventas) = 89545.45454545454`, coincidiendo con la traza manual.
 
-## 2026-11-18
 ## Minireto 3: indicadores con métodos de arreglo
 
 - Antes de modificar, se verificó que las versiones con ciclos `totalVendido`, `unidadesVendidas` y `ventasPorCiudad` ya existían, pero sus equivalentes con sufijo `M` no estaban implementados.
@@ -188,7 +186,6 @@ El cálculo manual da **total vendido = 985000** y **11 ventas válidas**; por t
 - **Corrección:** `ticketPromedio` retorna `null` si no encuentra ventas válidas; el reporte comprueba explícitamente ese valor antes de formatear el importe. La misma protección se aplica al promedio del día sin ventas.
 - **Verificación final:** `node src/reporte.js` presentó los resúmenes general, por ciudad, por producto y de ambos días. Se comprobó que la salida no contiene `NaN` ni `undefined` y que cada ciudad normalizada aparece en un solo grupo. `node src/verificar.js` terminó correctamente con todos los pares en `OK`; `git diff --check` no reportó problemas.
 
-## 2026-11-23
 ## Día 2
 ## Minireto 5: generar datos y contar operaciones
 
@@ -327,3 +324,129 @@ Las funciones de agrupación no son O(1) espacial solo porque recorran el arregl
 
 - **Observación del compañero revisor:** la primera versión de `RENDIMIENTO.md` afirmaba una mediana con calentamiento para 10.000 ventas, pero `src/medir.js` no reproducía esa cifra de `clientesRecurrentes` ni medía de esa forma el resto de las funciones.
 - **Respuesta/corrección:** acepté la observación. Agregué `src/medirRendimiento.js`, que genera un conjunto de 10.000 ventas, calienta cada función, mide tres ejecuciones con `performance.now()` y reporta la mediana. Volví a ejecutar el benchmark; la mediana de `clientesRecurrentes` fue `362,391 ms`. Actualicé la tabla, las proyecciones de 1.000.000 y los riesgos en `RENDIMIENTO.md` usando esos resultados, y añadí el comando para repetir la medición. La cifra anterior fue reemplazada.
+
+
+## Día 3
+## Minireto 9: clientes recurrentes en tiempo real
+
+### Método de resolución
+
+1. **Entender:** la entrada es un arreglo de ventas, donde cada registro incluye el identificador `cliente`; la salida es la lista de clientes que aparecen al menos dos veces. Las entradas pueden estar vacías o tener una sola compra. Un identificador inválido o vacío no representa un cliente válido para este análisis.
+2. **Ejemplos y casos borde:** las 12 ventas del Día 1 producen `C01`, `C02` y `C03`; `[]` devuelve `[]`; una sola venta de `A` devuelve `[]`; dos ventas de `A` devuelven `["A"]`. Como las tres implementaciones pueden conservar distintos órdenes, las comprobaciones comparan los resultados ordenados.
+3. **Fuerza bruta:** `clientesRecurrentes` compara cada venta `i` con las posteriores `j` y usa `includes` para evitar duplicados. Esto realiza aproximadamente `n(n-1)/2` comparaciones de pares, con complejidad temporal O(n²) solo por los ciclos, y puede volverse O(n³) al incluir las búsquedas lineales de `includes` en el peor caso. La medición previa llegó a aproximadamente 52,369 s con 100.000 ventas.
+4. **Optimización:** dos conjuntos permiten marcar clientes ya vistos y agregar la primera repetición a los recurrentes. También se puede contar cada cliente en un `Map`. Ambas estructuras ofrecen búsqueda, inserción y actualización en tiempo promedio constante.
+
+### Implementaciones
+
+- `clientesRecurrentesSet(ventas)` usa `vistos` y `recurrentes`. Cuando un cliente válido aparece por segunda vez, se conserva en el segundo conjunto. Complejidad O(n) promedio en tiempo y O(r) en espacio, donde `r` es el número de clientes distintos o recurrentes según el caso.
+- `comprasPorCliente(ventas)` construye un `Map` que relaciona cada identificador válido con su cantidad de compras. Complejidad O(n) promedio en tiempo y O(c) en espacio, donde `c` es el número de clientes distintos.
+- `clientesRecurrentesMap(ventas)` obtiene las frecuencias y conserva las claves cuya cantidad supera uno. Complejidad O(n) promedio en tiempo y O(c) en espacio auxiliar.
+
+Las tres versiones ignoran identificadores que no sean cadenas no vacías. El identificador se conserva sin convertir mayúsculas o espacios; el diccionario de datos no define una normalización adicional para clientes.
+
+### Verificaciones
+
+Se compararon los resultados originales, con `Set` y con `Map` con los datos del Día 1 y con 5.000 ventas generadas. Las pruebas también cubrieron arreglo vacío, una compra y dos compras del mismo cliente. En todos los casos, los tres resultados ordenados coinciden.
+
+### Medición comparativa
+
+| n | original | Set | Map |
+|---:|---:|---:|---:|
+| 1.000 | 5,199 ms | 0,175 ms | 0,250 ms |
+| 10.000 | 396,347 ms | 1,287 ms | 1,977 ms |
+| 100.000 | omitida: aproximadamente 52,369 s medido anteriormente | 24,352 ms | 9,930 ms |
+
+La versión original no se ejecutó de nuevo con 100.000 ventas porque su medición previa excedió ampliamente el límite exigido de un segundo. Las implementaciones con `Set` y `Map` quedaron muy por debajo de ese límite en la medición disponible.
+
+### Intercambio entre tiempo y memoria
+
+Las soluciones optimizadas usan memoria adicional proporcional a la cantidad de clientes distintos: dos conjuntos en la versión `Set` y un mapa de frecuencias en la versión `Map`. A cambio, eliminan los pares repetidos y las búsquedas lineales sobre `recurrentes`. Es un intercambio favorable para el marketplace, porque el tiempo disminuye de minutos o segundos a decenas de milisegundos con 100.000 ventas. La versión con `Map` además proporciona una estructura reutilizable para otros análisis de compras por cliente.
+
+## Minireto 11: mejor semana y presupuesto exacto
+
+### Fuerza bruta de la mejor semana
+
+`mejorSemanaBruta(dias, k)` suma desde cero cada bloque posible. Si `n` es el número de días, puede haber `n-k+1` bloques y cada uno se suma `k` veces, así que la complejidad es O(nk). Para `k = 7` fijo, el coste se comporta como O(n), pero conserva el factor constante de sumar siete valores por posición. Si `k` crece con `n`, la complejidad puede llegar a O(nk), peor caso O(n²). El espacio adicional es O(1). Devuelve el total máximo y el índice de inicio; si `k` no es válido o excede el arreglo, devuelve `null` o lanza `RangeError` según corresponda.
+
+### Ventana deslizante
+
+`mejorSemana(dias, k)` suma la primera ventana una sola vez y luego resta el elemento que sale y suma el elemento que entra. Con `n` días y `k` fijo, hace O(n) operaciones después de la suma inicial y usa O(1) memoria adicional. Empata en el primer índice encontrado, conservando la primera mejor semana.
+
+Las tres primeras ventanas de septiembre son:
+
+| Posición inicial | Días incluidos | Total |
+|---:|---|---:|
+| 0 | 320 + 410 + 280 + 390 + 510 + 620 + 700 | 3230 |
+| 1 | 410 + 280 + 390 + 510 + 620 + 700 + 300 | 3210 |
+| 2 | 280 + 390 + 510 + 620 + 700 + 300 + 290 | 3090 |
+
+Al pasar de la posición 0 a la 1 se resta 320 y se suma 300. Así continúa hasta comparar todas las ventanas. Para los datos de septiembre, ambas versiones coinciden en el máximo `3670` con inicio `23` (día 24 si se cuenta desde uno). Con 100.000 días aleatorios también coincidieron dentro de la misma corrida, aunque el índice exacto cambia con cada ejecución.
+
+En una medición aparte con 100.000 días aleatorios, fuerza bruta tardó `0,876 ms` y la ventana deslizante `0,234 ms`. Para `k = 7` fijo ambas tienen complejidad teórica O(n), pero la ventana evita las sumas repetidas y hace menos trabajo; con `k` variable, la ventaja teórica se vuelve más clara: fuerza bruta O(nk), ventana O(n).
+
+### Dos punteros para el presupuesto
+
+`parMasCercano(precios, presupuesto)` copia el catálogo recibido y lo ordena por precio creciente, sin modificar el arreglo original. Usa dos índices: izquierdo inicia en el menor precio y derecho en el mayor. Si la suma cabe en el presupuesto, guarda el par y mueve el izquierdo para intentar una suma mayor; si supera el presupuesto, mueve el derecho hacia precios menores.
+
+Para presupuesto 100.000:
+
+| izquierda | derecho | Precio izquierdo | Precio derecho | Suma | Acción |
+|---:|---:|---:|---:|---:|---|
+| 18.000 | 120.000 | 18.000 | 120.000 | 138.000 | Suma mayor que el presupuesto: mover derecha |
+| 18.000 | 95.000 | 18.000 | 95.000 | 113.000 | Mover derecha |
+| 18.000 | 79.000 | 18.000 | 79.000 | 97.000 | Guardar; mover izquierda |
+| 26.000 | 79.000 | 26.000 | 79.000 | 105.000 | Mover derecha |
+| 26.000 | 45.000 | 26.000 | 45.000 | 71.000 | Guardar no mejora |
+
+El mejor resultado fue Filtros de papel x100 (18.000) + Origen Huila 1 kg (79.000), suma 97.000. Con 140.000 encontró Origen Sierra 500 g (45.000) + Prensa francesa (95.000), suma exacta 140.000. Con 40.000 devolvió `null`, porque el par válido más barato suma 44.000.
+
+### Complejidad del presupuesto
+
+Ordenar `p` precios cuesta O(p log p) tiempo y O(p) espacio auxiliar por la copia y el orden según la implementación. Después, recorrerlos con dos punteros cuesta O(p). Por tanto, la función completa es **O(p log p)** en tiempo y **O(p)** en espacio. Si los precios ya estuvieran garantizados como ordenados, solo quedaría el recorrido de dos punteros: O(p) tiempo y O(1) espacio adicional aparte de la entrada.
+
+## Minireto 10: combos de regalo y precuencias
+
+### Catálogo y tarjetas regalo
+
+- Se creó `src/catalogo.js` con los ocho productos y precios solicitados.
+- `comboRegaloFuerzaBruta(catalogo, valor)` prueba pares `i < j` hasta encontrar `precio_i + precio_j === valor`. El catálogo con `p` productos tiene `p(p-1)/2` pares posibles, por lo que es O(p²) en tiempo y O(1) en espacio adicional.
+- `comboRegalo(catalogo, valor)` recorre una sola vez los productos y usa un `Map` precio→producto. Para cada artículo calcula `complemento = valor - precio`, consulta si ya fue visto y registra el precio actual. Promedio O(p) en tiempo y O(p) en espacio.
+
+### Traza optimizada para 87.000
+
+La suma objetivo es 87.000:
+
+| Producto procesado | Precio | Complemento | ¿Está en el Map? | Resultado |
+|---|---:|---:|---|---|
+| Nariño 250 g | 26.000 | 61.000 | No | Guardar 26.000 |
+| Huila 500 g | 42.000 | 45.000 | No | Guardar 42.000 |
+| Sierra 500 g | 45.000 | 42.000 | Sí: Huila 500 g | Devolver Huila 500 g + Sierra 500 g |
+
+El resto del catálogo no se procesa. Para 61.000 se encuentra Nariño 250 g + Taza de cerámica (26.000 + 35.000); con el valor 1 no existe combinación y la función devuelve `null`.
+
+### Producto estrella por ciudad
+
+`productoEstrellaPorCiudad(ventas)` usa un `Map` externo por ciudad normalizada y un `Map` interno por nombre de producto. El primer recorrido cuenta apariciones; el segundo recorrido de los mapas elige la frecuencia máxima. Cuenta una aparición por registro, sin multiplicarla por `cantidad`. Si hay empate, conserva el primer producto encontrado en el recorrido de ventas. Con `n` ventas y `p` productos distintos totales:
+
+- tiempo promedio: O(n), tras recorrer también las entradas de los mapas;
+- espacio: O(p), peor caso proporcional a las apariciones distintas de ciudad/producto, acotado por O(n).
+
+Con las 12 ventas del Día 1 devuelve Medellín→Origen Huila 500 g, Bogotá→Origen Nariño 250 g, Cali→Prensa francesa y Pereira→Origen Huila 500 g.
+
+### Primer cliente único
+
+`primerClienteUnico(ventas)` usa dos recorridos y un `Map` de frecuencia:
+
+1. Cuenta cuántas veces aparece cada identificador válido.
+2. Recorre las ventas otra vez y devuelve el primer cliente cuya frecuencia sea exactamente uno.
+
+Complejidad promedio O(n) en tiempo y O(c) en espacio, donde `c` es el número de clientes distintos. Con las 12 ventas del Día 1 devuelve `C04`, porque es la primera compra cuyo cliente no vuelve a aparecer.
+
+### Clasificación de las tres funciones
+
+| Función | Tiempo | Espacio adicional |
+|---|---:|---:|
+| `comboRegaloFuerzaBruta` / `comboRegaloBruto` | O(p²) | O(1) |
+| `comboRegalo` / `comboRegaloOptimizado` | O(p) promedio | O(p) |
+| `productoEstrellaPorCiudad` | O(n) promedio | O(n) en el peor caso |
+| `primerClienteUnico` | O(n) promedio | O(c), peor caso O(n) |
