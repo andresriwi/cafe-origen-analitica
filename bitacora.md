@@ -404,6 +404,46 @@ El mejor resultado fue Filtros de papel x100 (18.000) + Origen Huila 1 kg (79.00
 
 Ordenar `p` precios cuesta O(p log p) tiempo y O(p) espacio auxiliar por la copia y el orden según la implementación. Después, recorrerlos con dos punteros cuesta O(p). Por tanto, la función completa es **O(p log p)** en tiempo y **O(p)** en espacio. Si los precios ya estuvieran garantizados como ordenados, solo quedaría el recorrido de dos punteros: O(p) tiempo y O(1) espacio adicional aparte de la entrada.
 
+## MiniReto 12: integración y entrega del motor v1.0
+
+### Reporte final
+
+- `src/reporte.js` ahora ejecuta todo el análisis en un único comando y usa las versiones optimizadas: clientes recurrentes con `Set`, producto estrella y cliente único con `Map`, totales agrupados, combo exacto con complementos, presupuesto con dos punteros y mejor semana con ventana deslizante.
+- El comando `node src/reporte.js` usa las ventas reales del Día 1; `node src/reporte.js 100000` genera y reporta 100.000 ventas de prueba. El periodo diario se agrega con una pasada y se completa con días sin ventas antes de aplicar la ventana de siete días.
+- El reporte presenta resumen general, resultados por ciudad y producto, top 10 por valor, clientes recurrentes, producto estrella por ciudad, combos, cliente para cupón y mejor semana; también conserva resúmenes para la primera y última fecha registrada.
+
+### Comparación v0.1 y v1.0
+
+`src/medirReportes.js` genera los datos antes de cronometrar y compara el mismo constructor/renderizador del reporte, sustituyendo únicamente la estrategia cuadrática legada por la versión con Set. La consola se captura durante la medición para contar cálculos y formateo sin incluir I/O variable de terminal.
+
+| Ventas | v0.1 (recurrencia cuadrática) | v1.0 (recurrencia con Set) |
+|---:|---:|---:|
+| 10.000 | 486,270 ms | 29,949 ms |
+| 100.000 | 59.361,423 ms (59,4 s) | 232,846 ms |
+
+Con 100.000 ventas, el benchmark v1.0 queda por debajo de un segundo y tarda aproximadamente 255 veces menos que la referencia v0.1. En una ejecución de demostración con 100.000 ventas el reporte también se mostró completo por consola; la medición automatizada excluye el costo variable de escribir la salida en terminal.
+
+### Cierre de la semana: retos y estrategias
+
+| MiniReto | Qué se construyó | Estrategia aplicada |
+|---:|---|---|
+| 1 | Modelo de ventas inicial y exploración de los 12 registros. | Representar los datos y detectar casos borde antes de analizarlos. |
+| 2 | Ingresos, unidades, venta mayor, promedio y consultas por ciudad. | Recorridos lineales, validación y acumuladores. |
+| 3 | Alternativas de indicadores con métodos de arreglo. | Comparar ciclos con `filter`, `map` y `reduce`, manteniendo resultados equivalentes. |
+| 4 | Reporte de negocio y tratamiento de días sin ventas. | Componer funciones reutilizables y validar casos vacíos. |
+| 5 | Generador de historiales y contadores de operaciones. | Medir crecimiento con tamaños crecientes y distinguir O(1) de O(n). |
+| 6 | Diagnóstico de clientes recurrentes por pares. | Trazar fuerza bruta, contar comparaciones y detectar búsquedas repetidas con `includes`. |
+| 7 | Comparación de memoria entre cadena de métodos y una pasada. | Analizar colecciones temporales y elegir O(1) auxiliar para el total por ciudad. |
+| 8 | Informe técnico de rendimiento y revisión por compañero. | Medir, proyectar con cautela y documentar evidencia reproducible. |
+| 9 | Recurrentes con Set y frecuencias con Map. | Reemplazar comparaciones por pares con búsqueda promedio constante; aceptar memoria adicional. |
+| 10 | Combo exacto, producto estrella y cliente único. | Usar complementos y conteo de frecuencias en estructuras clave–valor. |
+| 11 | Mejor semana y par bajo presupuesto. | Aplicar ventana deslizante y dos punteros sobre precios ordenados. |
+| 12 | Reporte único, documentación y comparación de versiones. | Integrar las estrategias optimizadas y medir la misma carga antes/después. |
+
+### Entrega
+
+Se actualizaron `README.md` como guía del producto y `RENDIMIENTO.md` con complejidades de las funciones nuevas, resultados comparativos y advertencias de proyección. Verificaciones finales: `node src/verificar.js`, `node src/reporte.js`, `node src/reporte.js 100000` y `node src/medirReportes.js`.
+
 ## Minireto 10: combos de regalo y precuencias
 
 ### Catálogo y tarjetas regalo
